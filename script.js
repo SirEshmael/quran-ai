@@ -571,25 +571,36 @@ hifzSurahSelect.addEventListener(
 loadSurahList();
 loadHifzSurahList();
 // =====================================
-// AI RECITATION PRACTICE
+// QURAN AI RECITATION STUDIO
 // =====================================
 
+const recitationMode = document.getElementById("recitationMode");
 const recitationSurah = document.getElementById("recitationSurah");
+const recitationPage = document.getElementById("recitationPage");
 const recitationAyah = document.getElementById("recitationAyah");
+
+const recitationSurahGroup = document.getElementById("recitationSurahGroup");
+const recitationPageGroup = document.getElementById("recitationPageGroup");
+const recitationAyahGroup = document.getElementById("recitationAyahGroup");
+
+const recitationTitle = document.getElementById("recitationTitle");
 const recitationArabic = document.getElementById("recitationArabic");
 const recitationTranslation = document.getElementById("recitationTranslation");
+
 const recitationTranscript = document.getElementById("recitationTranscript");
 const recitationFeedback = document.getElementById("recitationFeedback");
+
 const startRecitationBtn = document.getElementById("startRecitationBtn");
 const stopRecitationBtn = document.getElementById("stopRecitationBtn");
 
 let recitationRecognition = null;
-let targetArabicAyah = "";
 let recognisedText = "";
+let recitationTarget = "";
 
 
 // Load Surah list
 async function loadRecitationSurahList() {
+
     try {
         const response = await fetch(`${API}/surah`);
         const result = await response.json();
@@ -597,85 +608,255 @@ async function loadRecitationSurahList() {
         recitationSurah.innerHTML = "";
 
         result.data.forEach(surah => {
+
             const option = document.createElement("option");
+
             option.value = surah.number;
+
             option.textContent =
                 `${surah.number}. ${surah.englishName} — ${surah.name}`;
 
             recitationSurah.appendChild(option);
+
         });
 
     } catch (error) {
+
         recitationSurah.innerHTML =
             '<option value="">Unable to load Surahs</option>';
+
     }
 }
 
 
-// Load selected Ayah
-async function loadRecitationAyah() {
-    const surahNumber = recitationSurah.value;
-    const ayahNumber = Number(recitationAyah.value);
+// Change reading mode
+function changeRecitationMode() {
 
-    if (!surahNumber || !ayahNumber || ayahNumber < 1) {
-        alert("Please select a Surah and enter a valid Ayah number.");
+    const mode = recitationMode.value;
+
+    recitationSurahGroup.style.display =
+        mode === "page" ? "none" : "block";
+
+    recitationPageGroup.style.display =
+        mode === "page" ? "block" : "none";
+
+    recitationAyahGroup.style.display =
+        mode === "ayah" ? "block" : "none";
+
+}
+
+
+// Display Qur'an verses
+function displayRecitationVerses(arabicAyahs, englishAyahs, title) {
+
+    if (!arabicAyahs || !arabicAyahs.length) {
+        recitationFeedback.textContent = "No verses found.";
         return;
     }
+
+    recitationTarget = arabicAyahs.map(ayah => ayah.text).join(" ");
+
+    recitationTitle.textContent = title;
+
+    recitationArabic.innerHTML = "";
+
+    recitationTranslation.innerHTML = "";
+
+    arabicAyahs.forEach((ayah, index) => {
+
+        const arabicLine = document.createElement("p");
+
+        arabicLine.className = "hifz-arabic";
+
+        arabicLine.textContent =
+            `${ayah.text} ۝`;
+
+        recitationArabic.appendChild(arabicLine);
+
+
+        const englishLine = document.createElement("p");
+
+        englishLine.textContent =
+            `${index + 1}. ${englishAyahs[index].text}`;
+
+        recitationTranslation.appendChild(englishLine);
+
+    });
+
+    recitationTranscript.textContent =
+        "Your recognised words will appear here.";
+
+    recitationFeedback.textContent =
+        "Your reading is ready. Press Start Recitation.";
+
+}
+
+
+// Load selected reading
+async function loadRecitationContent() {
+
+    const mode = recitationMode.value;
+
+    recitationArabic.textContent = "Loading Qur'an...";
+    recitationTranslation.textContent = "";
 
     try {
-        recitationArabic.textContent = "Loading...";
-        recitationTranslation.textContent = "";
 
-        const [arabicResponse, englishResponse] = await Promise.all([
-            fetch(`${API}/surah/${surahNumber}/quran-uthmani`),
-            fetch(`${API}/surah/${surahNumber}/en.sahih`)
-        ]);
+        let arabicResult;
+        let englishResult;
+        let title = "";
 
-        const arabicResult = await arabicResponse.json();
-        const englishResult = await englishResponse.json();
 
-        const arabicAyahs = arabicResult.data.ayahs;
-        const englishAyahs = englishResult.data.ayahs;
+        // FULL SURAH
+        if (mode === "surah") {
 
-        if (ayahNumber > arabicAyahs.length) {
-            alert("This Ayah number does not exist in the selected Surah.");
-            return;
+            const number = recitationSurah.value;
+
+            if (!number) {
+                alert("Please choose a Surah.");
+                return;
+            }
+
+            const responses = await Promise.all([
+
+                fetch(`${API}/surah/${number}/quran-uthmani`),
+
+                fetch(`${API}/surah/${number}/en.sahih`)
+
+            ]);
+
+            arabicResult = await responses[0].json();
+            englishResult = await responses[1].json();
+
+            title = arabicResult.data.englishName;
+
+
         }
 
-        targetArabicAyah = arabicAyahs[ayahNumber - 1].text;
 
-        recitationArabic.textContent = targetArabicAyah;
-        recitationTranslation.textContent =
-            englishAyahs[ayahNumber - 1].text;
+        // MUSHAF PAGE
+        else if (mode === "page") {
 
-        recitationTranscript.textContent =
-            "Your recognised words will appear here.";
+            const page = Number(recitationPage.value);
 
-        recitationFeedback.textContent =
-            "Press Start Recitation when you are ready.";
+            if (!page || page < 1 || page > 604) {
+
+                alert("Enter a valid Mushaf page between 1 and 604.");
+
+                return;
+
+            }
+
+            const responses = await Promise.all([
+
+                fetch(`${API}/page/${page}/quran-uthmani`),
+
+                fetch(`${API}/page/${page}/en.sahih`)
+
+            ]);
+
+            arabicResult = await responses[0].json();
+            englishResult = await responses[1].json();
+
+            title = `Mushaf Page ${page}`;
+
+        }
+
+
+        // INDIVIDUAL AYAH
+        else if (mode === "ayah") {
+
+            const number = recitationSurah.value;
+            const ayahNumber = Number(recitationAyah.value);
+
+            if (!number || !ayahNumber || ayahNumber < 1) {
+
+                alert("Choose a Surah and enter a valid Ayah number.");
+
+                return;
+
+            }
+
+            const responses = await Promise.all([
+
+                fetch(`${API}/surah/${number}/quran-uthmani`),
+
+                fetch(`${API}/surah/${number}/en.sahih`)
+
+            ]);
+
+            arabicResult = await responses[0].json();
+            englishResult = await responses[1].json();
+
+            if (ayahNumber > arabicResult.data.ayahs.length) {
+
+                alert("This Ayah does not exist in the selected Surah.");
+
+                return;
+
+            }
+
+            arabicResult.data.ayahs = [
+                arabicResult.data.ayahs[ayahNumber - 1]
+            ];
+
+            englishResult.data.ayahs = [
+                englishResult.data.ayahs[ayahNumber - 1]
+            ];
+
+            title =
+                `${arabicResult.data.englishName} — Ayah ${ayahNumber}`;
+
+        }
+
+
+        displayRecitationVerses(
+            arabicResult.data.ayahs,
+            englishResult.data.ayahs,
+            title
+        );
 
     } catch (error) {
-        recitationArabic.textContent = "Unable to load this Ayah.";
+
         console.error(error);
+
+        recitationArabic.textContent =
+            "Unable to load Qur'an. Please try again.";
+
+        recitationFeedback.textContent =
+            "Check your internet connection.";
+
     }
+
 }
 
 
-// Start microphone recognition
+// =====================================
+// MICROPHONE RECITATION
+// =====================================
+
 function startRecitation() {
+
     const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
+
         recitationFeedback.textContent =
-            "Speech recognition is not supported in this browser. Try Chrome on your Chromebook.";
+            "Speech recognition is not supported. Try Chrome on your Chromebook.";
+
         return;
+
     }
 
-    if (!targetArabicAyah) {
+    if (!recitationTarget) {
+
         recitationFeedback.textContent =
-            "Please load an Ayah before starting.";
+            "Please load your Qur'an reading first.";
+
         return;
+
     }
 
     recitationRecognition = new SpeechRecognition();
@@ -687,57 +868,83 @@ function startRecitation() {
     recognisedText = "";
 
     recitationRecognition.onstart = function () {
+
         startRecitationBtn.disabled = true;
         stopRecitationBtn.disabled = false;
 
         recitationFeedback.textContent =
-            "Listening... Recite the displayed Ayah.";
+            "Listening... Begin your recitation.";
+
     };
+
 
     recitationRecognition.onresult = function (event) {
-        let currentText = "";
+
+        let text = "";
 
         for (let i = 0; i < event.results.length; i++) {
-            currentText += event.results[i][0].transcript + " ";
+
+            text += event.results[i][0].transcript + " ";
+
         }
 
-        recognisedText = currentText.trim();
+        recognisedText = text.trim();
 
         recitationTranscript.textContent =
-            recognisedText || "Listening...";
+            recognisedText;
+
     };
+
 
     recitationRecognition.onerror = function (event) {
+
         recitationFeedback.textContent =
-            "Microphone recognition error: " + event.error;
+            "Recognition error: " + event.error;
+
     };
 
+
     recitationRecognition.onend = function () {
+
         startRecitationBtn.disabled = false;
         stopRecitationBtn.disabled = true;
 
         if (recognisedText) {
+
             recitationFeedback.textContent =
-                "Recitation captured. Compare the recognised words with the displayed Ayah. Speech recognition can make mistakes and does not assess Tajweed.";
+                "Recitation captured. Compare the recognised words with the displayed Qur'an. Speech recognition may make mistakes and does not evaluate Tajweed.";
+
         }
+
     };
 
+
     try {
+
         recitationRecognition.start();
+
     } catch (error) {
+
         recitationFeedback.textContent =
-            "Could not start the microphone. Please try again.";
+            "Could not start microphone. Please try again.";
+
     }
+
 }
 
 
 // Stop microphone
 function stopRecitation() {
+
     if (recitationRecognition) {
+
         recitationRecognition.stop();
+
     }
+
 }
 
 
-// Initialise
+// Initialise Recitation Studio
+changeRecitationMode();
 loadRecitationSurahList();
