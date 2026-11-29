@@ -185,40 +185,61 @@ async function exploreQuran() {
 
 // =====================================
 // HIFZ ACADEMY
+// INDIVIDUAL AYAH + MUSHAF PAGE
 // =====================================
 
-const hifzSurahSelect =
-    document.getElementById("hifzSurah");
+const hifzSurahSelect = document.getElementById("hifzSurah");
+const hifzArabic = document.getElementById("hifzArabic");
+const hifzTranslation = document.getElementById("hifzTranslation");
+const hifzCounter = document.getElementById("hifzCounter");
+const hifzStatus = document.getElementById("hifzStatus");
+const revealBtn = document.getElementById("revealBtn");
+const memorizedBtn = document.getElementById("memorizedBtn");
+const audioPlayer = document.getElementById("hifzAudio");
 
-const hifzArabic =
-    document.getElementById("hifzArabic");
-
-const hifzTranslation =
-    document.getElementById("hifzTranslation");
-
-const hifzCounter =
-    document.getElementById("hifzCounter");
-
-const hifzStatus =
-    document.getElementById("hifzStatus");
-
-const revealBtn =
-    document.getElementById("revealBtn");
-
-const memorizedBtn =
-    document.getElementById("memorizedBtn");
-
-const audioPlayer =
-    document.getElementById("hifzAudio");
+const hifzMode = document.getElementById("hifzMode");
+const hifzSurahGroup = document.getElementById("hifzSurahGroup");
+const hifzPageGroup = document.getElementById("hifzPageGroup");
+const hifzPageInput = document.getElementById("hifzPage");
 
 let hifzAyahs = [];
 let currentHifzAyah = 0;
 let isHifzRevealed = true;
 let currentHifzSurah = null;
+let currentHifzPage = null;
+let currentHifzMode = "ayah";
 
 
 // =====================================
-// LOAD HIFZ SURAH LIST
+// CHANGE HIFZ MODE
+// =====================================
+
+function changeHifzMode() {
+
+    currentHifzMode = hifzMode.value;
+
+    hifzSurahGroup.style.display =
+        currentHifzMode === "ayah" ? "block" : "none";
+
+    hifzPageGroup.style.display =
+        currentHifzMode === "page" ? "block" : "none";
+
+    hifzAyahs = [];
+
+    hifzArabic.textContent = "Choose your memorisation mode.";
+    hifzTranslation.textContent = "";
+    hifzCounter.textContent = "";
+    hifzStatus.textContent = "";
+
+    if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+    }
+}
+
+
+// =====================================
+// LOAD SURAH LIST
 // =====================================
 
 async function loadHifzSurahList() {
@@ -248,6 +269,7 @@ async function loadHifzSurahList() {
                 surah.name;
 
             hifzSurahSelect.appendChild(option);
+
         });
 
     } catch (error) {
@@ -261,20 +283,20 @@ async function loadHifzSurahList() {
 
 
 // =====================================
-// LOAD SELECTED SURAH FOR HIFZ
+// LOAD INDIVIDUAL SURAH
 // =====================================
 
 async function loadHifzSurah() {
 
     const number = hifzSurahSelect.value;
 
-    if (!number) {
-        return;
-    }
+    if (!number) return;
 
-    hifzArabic.textContent = "Loading...";
+    currentHifzMode = "ayah";
+
+    hifzArabic.textContent = "Loading Ayahs...";
     hifzTranslation.textContent = "Please wait...";
-    hifzCounter.textContent = "Loading ayahs...";
+    hifzCounter.textContent = "";
 
     if (audioPlayer) {
         audioPlayer.pause();
@@ -283,29 +305,23 @@ async function loadHifzSurah() {
 
     try {
 
-        const arabicResponse = await fetch(
-            API + "/surah/" + number + "/quran-uthmani"
-        );
+        const responses = await Promise.all([
 
-        const englishResponse = await fetch(
-            API + "/surah/" + number + "/en.sahih"
-        );
+            fetch(`${API}/surah/${number}/quran-uthmani`),
 
-        const audioResponse = await fetch(
-            API + "/surah/" + number + "/ar.alafasy"
-        );
+            fetch(`${API}/surah/${number}/en.sahih`),
 
-        if (
-            !arabicResponse.ok ||
-            !englishResponse.ok ||
-            !audioResponse.ok
-        ) {
-            throw new Error("Unable to load selected Surah.");
+            fetch(`${API}/surah/${number}/ar.alafasy`)
+
+        ]);
+
+        if (responses.some(response => !response.ok)) {
+            throw new Error("Unable to load Surah.");
         }
 
-        const arabicData = await arabicResponse.json();
-        const englishData = await englishResponse.json();
-        const audioData = await audioResponse.json();
+        const arabicData = await responses[0].json();
+        const englishData = await responses[1].json();
+        const audioData = await responses[2].json();
 
         const arabic = arabicData.data.ayahs;
         const english = englishData.data.ayahs;
@@ -319,6 +335,7 @@ async function loadHifzSurah() {
         }
 
         currentHifzSurah = number;
+        currentHifzPage = null;
 
         hifzAyahs = arabic.map(function(ayah, index) {
 
@@ -326,7 +343,8 @@ async function loadHifzSurah() {
                 arabic: ayah.text,
                 translation: english[index].text,
                 audio: audio[index].audio,
-                number: ayah.numberInSurah
+                number: ayah.numberInSurah,
+                surahName: arabicData.data.englishName
             };
 
         });
@@ -338,19 +356,109 @@ async function loadHifzSurah() {
     } catch (error) {
 
         hifzArabic.textContent = "Unable to load Ayahs.";
-
-        hifzTranslation.textContent =
-            "Please try again.";
-
+        hifzTranslation.textContent = "Please try again.";
         hifzCounter.textContent = "Loading failed.";
 
-        console.error("Hifz loading error:", error);
+        console.error("Hifz error:", error);
     }
 }
 
 
 // =====================================
-// GET SAVED HIFZ PROGRESS
+// LOAD MUSHAF PAGE
+// =====================================
+
+async function loadHifzPage() {
+
+    const page = Number(hifzPageInput.value);
+
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+        alert("Please enter a valid Mushaf page between 1 and 604.");
+        return;
+    }
+
+    hifzArabic.textContent = "Loading Mushaf Page...";
+    hifzTranslation.textContent = "Please wait...";
+    hifzCounter.textContent = "";
+
+    if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+    }
+
+    try {
+
+        const responses = await Promise.all([
+
+            fetch(`${API}/page/${page}/quran-uthmani`),
+
+            fetch(`${API}/page/${page}/en.sahih`),
+
+            fetch(`${API}/page/${page}/ar.alafasy`)
+
+        ]);
+
+        if (responses.some(response => !response.ok)) {
+            throw new Error("Unable to load Mushaf page.");
+        }
+
+        const arabicData = await responses[0].json();
+        const englishData = await responses[1].json();
+        const audioData = await responses[2].json();
+
+        const arabic = arabicData.data.ayahs;
+        const english = englishData.data.ayahs;
+        const audio = audioData.data.ayahs;
+
+        if (
+            arabic.length !== english.length ||
+            arabic.length !== audio.length
+        ) {
+            throw new Error("Page data does not match.");
+        }
+
+        hifzAyahs = arabic.map(function(ayah, index) {
+
+            if (
+                ayah.number !== english[index].number ||
+                ayah.number !== audio[index].number
+            ) {
+                throw new Error("Ayah numbering does not match.");
+            }
+
+            return {
+                arabic: ayah.text,
+                translation: english[index].text,
+                audio: audio[index].audio,
+                number: ayah.numberInSurah,
+                globalNumber: ayah.number,
+                surahName: ayah.surah.englishName,
+                arabicSurahName: ayah.surah.name
+            };
+
+        });
+
+        currentHifzPage = page;
+        currentHifzSurah = null;
+        currentHifzAyah = 0;
+
+        showHifzAyah();
+
+    } catch (error) {
+
+        hifzArabic.textContent = "Unable to load this page.";
+        hifzTranslation.textContent =
+            "Please check your connection and try again.";
+
+        hifzCounter.textContent = "Loading failed.";
+
+        console.error("Hifz page error:", error);
+    }
+}
+
+
+// =====================================
+// SAVED PROGRESS
 // =====================================
 
 function getHifzProgress() {
@@ -369,23 +477,79 @@ function getHifzProgress() {
 
 
 // =====================================
-// DISPLAY CURRENT AYAH
+// DISPLAY AYAH OR PAGE
 // =====================================
 
 function showHifzAyah() {
 
-    if (!hifzAyahs.length) {
-        return;
-    }
+    if (!hifzAyahs.length) return;
 
     const ayah = hifzAyahs[currentHifzAyah];
 
     if (audioPlayer) {
-
         audioPlayer.pause();
         audioPlayer.src = ayah.audio;
         audioPlayer.load();
     }
+
+    const progress = getHifzProgress();
+
+    if (currentHifzMode === "page") {
+
+        const pageMemorised =
+            Array.isArray(progress.pages) &&
+            progress.pages.includes(currentHifzPage);
+
+        hifzArabic.innerHTML = "";
+
+        hifzTranslation.innerHTML = "";
+
+        hifzAyahs.forEach(function(item) {
+
+            const arabicLine = document.createElement("p");
+
+            arabicLine.className = "hifz-arabic";
+
+            arabicLine.textContent =
+                item.arabic + " ۝ " + item.number +
+                " (" + item.surahName + ")";
+
+            hifzArabic.appendChild(arabicLine);
+
+            const translationLine = document.createElement("p");
+
+            translationLine.textContent =
+                item.surahName + " " +
+                item.number + ". " +
+                item.translation;
+
+            hifzTranslation.appendChild(translationLine);
+
+        });
+
+        hifzCounter.textContent =
+            "Mushaf Page " + currentHifzPage +
+            " — " + hifzAyahs.length + " Ayahs";
+
+        hifzStatus.textContent =
+            pageMemorised
+            ? "✓ This page is memorised."
+            : "This page is not yet marked as memorised.";
+
+        memorizedBtn.textContent =
+            pageMemorised
+            ? "✓ Page Memorised"
+            : "✓ Mark Entire Page as Memorised";
+
+        revealBtn.textContent = "Hide Page";
+
+        isHifzRevealed = true;
+
+        return;
+    }
+
+
+    // INDIVIDUAL AYAH MODE
 
     hifzArabic.textContent = ayah.arabic;
     hifzTranslation.textContent = ayah.translation;
@@ -393,8 +557,6 @@ function showHifzAyah() {
     isHifzRevealed = true;
 
     revealBtn.textContent = "Hide Ayah";
-
-    const progress = getHifzProgress();
 
     const memorized =
         progress[currentHifzSurah] || [];
@@ -405,8 +567,7 @@ function showHifzAyah() {
 
     hifzStatus.textContent =
         memorized.length + " of " +
-        hifzAyahs.length +
-        " Ayahs memorised";
+        hifzAyahs.length + " Ayahs memorised";
 
     memorizedBtn.textContent =
         memorized.includes(ayah.number)
@@ -416,13 +577,13 @@ function showHifzAyah() {
 
 
 // =====================================
-// HIDE OR REVEAL AYAH
+// HIDE OR REVEAL
 // =====================================
 
 function revealHifzAyah() {
 
     if (!hifzAyahs.length) {
-        alert("Please select a Surah first.");
+        alert("Please load a Surah or Mushaf page first.");
         return;
     }
 
@@ -431,9 +592,12 @@ function revealHifzAyah() {
         hifzArabic.textContent = "••••••••••••••";
 
         hifzTranslation.textContent =
-            "Try to remember this Ayah.";
+            "Try to remember the Qur'an.";
 
-        revealBtn.textContent = "Reveal Ayah";
+        revealBtn.textContent =
+            currentHifzMode === "page"
+            ? "Reveal Page"
+            : "Reveal Ayah";
 
         isHifzRevealed = false;
 
@@ -451,7 +615,7 @@ function revealHifzAyah() {
 function nextHifzAyah() {
 
     if (!hifzAyahs.length) {
-        alert("Please select a Surah first.");
+        alert("Please load a Surah or page first.");
         return;
     }
 
@@ -463,7 +627,7 @@ function nextHifzAyah() {
 
     } else {
 
-        alert("You have reached the last Ayah of this Surah.");
+        alert("You have reached the end.");
     }
 }
 
@@ -475,7 +639,7 @@ function nextHifzAyah() {
 function previousHifzAyah() {
 
     if (!hifzAyahs.length) {
-        alert("Please select a Surah first.");
+        alert("Please load a Surah or page first.");
         return;
     }
 
@@ -487,41 +651,57 @@ function previousHifzAyah() {
 
     } else {
 
-        alert("This is the first Ayah.");
+        alert("This is the beginning.");
     }
 }
 
 
 // =====================================
-// MARK AYAH AS MEMORISED
+// MARK AYAH OR PAGE AS MEMORISED
 // =====================================
 
 function markHifzMemorized() {
 
     if (!hifzAyahs.length) {
-        alert("Please select a Surah first.");
+        alert("Please load a Surah or page first.");
         return;
     }
 
     const progress = getHifzProgress();
 
-    if (!progress[currentHifzSurah]) {
-        progress[currentHifzSurah] = [];
-    }
+    if (currentHifzMode === "page") {
 
-    const ayahNumber =
-        hifzAyahs[currentHifzAyah].number;
+        if (!Array.isArray(progress.pages)) {
+            progress.pages = [];
+        }
 
-    const memorized =
-        progress[currentHifzSurah];
+        const index =
+            progress.pages.indexOf(currentHifzPage);
 
-    const index =
-        memorized.indexOf(ayahNumber);
+        if (index === -1) {
+            progress.pages.push(currentHifzPage);
+        } else {
+            progress.pages.splice(index, 1);
+        }
 
-    if (index === -1) {
-        memorized.push(ayahNumber);
     } else {
-        memorized.splice(index, 1);
+
+        if (!Array.isArray(progress[currentHifzSurah])) {
+            progress[currentHifzSurah] = [];
+        }
+
+        const memorized = progress[currentHifzSurah];
+
+        const ayahNumber =
+            hifzAyahs[currentHifzAyah].number;
+
+        const index = memorized.indexOf(ayahNumber);
+
+        if (index === -1) {
+            memorized.push(ayahNumber);
+        } else {
+            memorized.splice(index, 1);
+        }
     }
 
     try {
@@ -547,7 +727,7 @@ function markHifzMemorized() {
 function repeatHifzAudio() {
 
     if (!audioPlayer || !audioPlayer.src) {
-        alert("Please select a Surah first.");
+        alert("Please load a Surah or page first.");
         return;
     }
 
@@ -560,15 +740,11 @@ function repeatHifzAudio() {
 
 
 // =====================================
-// INITIALISE WEBSITE
+// INITIALISE HIFZ
 // =====================================
 
-hifzSurahSelect.addEventListener(
-    "change",
-    loadHifzSurah
-);
+hifzSurahSelect.addEventListener("change", loadHifzSurah);
 
-loadSurahList();
 loadHifzSurahList();
 // =====================================
 // QURAN AI RECITATION STUDIO
