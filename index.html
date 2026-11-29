@@ -220,12 +220,41 @@
         <p>Practise one ayah at a time and build your memorisation.</p>
 
         <div class="hifz-container">
+<label for="hifzMode">Choose Memorisation Mode</label>
 
-            <label for="hifzSurah">Choose Surah</label>
+<select id="hifzMode" onchange="changeHifzMode()">
+    <option value="ayah">Individual Ayah</option>
+    <option value="page">Mushaf Page</option>
+</select>
 
-            <select id="hifzSurah">
-                <option value="">Loading Surahs...</option>
-            </select>
+<div id="hifzSurahGroup">
+
+    <label for="hifzSurah">Choose Surah</label>
+
+    <select id="hifzSurah">
+        <option value="">Loading Surahs...</option>
+    </select>
+
+</div>
+
+<div id="hifzPageGroup" style="display:none;">
+
+    <label for="hifzPage">Choose Mushaf Page (1–604)</label>
+
+    <input
+        type="number"
+        id="hifzPage"
+        min="1"
+        max="604"
+        placeholder="Enter page number"
+    >
+
+    <button onclick="loadHifzPage()">
+        Load Page
+    </button>
+
+</div>
+          
 
             <div class="hifz-progress">
                 <p id="hifzCounter">Select a Surah to begin.</p>
