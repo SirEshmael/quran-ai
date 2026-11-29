@@ -241,19 +241,21 @@
                 <p id="hifzTranslation" class="hifz-translation">
                     Select a Surah to start memorising.
                 </p>
-<div class="hifz-audio-box">
 
-    <p>🎧 Listen to the Ayah</p>
+                <div class="hifz-audio-box">
 
-    <audio id="hifzAudio" controls preload="none">
-        Your browser does not support audio.
-    </audio>
+                    <p>🎧 Listen to the Ayah</p>
 
-    <button id="repeatAudioBtn" onclick="repeatHifzAudio()">
-        Repeat Ayah
-    </button>
+                    <audio id="hifzAudio" controls preload="none">
+                        Your browser does not support audio.
+                    </audio>
 
-</div>
+                    <button id="repeatAudioBtn" onclick="repeatHifzAudio()">
+                        Repeat Ayah
+                    </button>
+
+                </div>
+
                 <button id="revealBtn" onclick="revealHifzAyah()">
                     Reveal Ayah
                 </button>
@@ -275,102 +277,166 @@
         </div>
 
     </section>
-<!-- =====================================
-     AI RECITATION PRACTICE
-===================================== -->
 
-<section class="recitation-section" id="recitation">
 
-    <span>QURAN AI RECITATION STUDIO</span>
+    <!-- =====================================
+         QURAN AI RECITATION STUDIO
+    ====================================== -->
 
-    <h2>Practise Your Qur'an Recitation</h2>
+    <section class="recitation-section" id="recitation">
 
-    <p>
-        Recite an Ayah using your voice and review
-        the words recognised by your browser.
-    </p>
+        <span>QURAN AI RECITATION STUDIO</span>
 
-    <div class="recitation-container">
+        <h2>Practise Your Qur'an Recitation</h2>
 
-        <label for="recitationSurah">
-            Choose Surah
-        </label>
+        <p>
+            Choose how you want to read and practise
+            the Noble Qur'an with your voice.
+        </p>
 
-        <select id="recitationSurah">
-            <option value="">Loading Surahs...</option>
-        </select>
+        <div class="recitation-container">
 
-        <label for="recitationAyah">
-            Choose Ayah
-        </label>
+            <label for="recitationMode">
+                Choose Reading Mode
+            </label>
 
-        <input
-            type="number"
-            id="recitationAyah"
-            min="1"
-            placeholder="Enter Ayah number"
-        >
+            <select id="recitationMode" onchange="changeRecitationMode()">
+                <option value="surah">Full Surah</option>
+                <option value="page">Mushaf Page</option>
+                <option value="ayah">Individual Ayah</option>
+            </select>
 
-        <button
-            class="primary-btn"
-            onclick="loadRecitationAyah()">
-            Load Ayah
-        </button>
 
-        <div class="recitation-ayah-card">
+            <div id="recitationSurahGroup">
 
-            <p id="recitationArabic" class="hifz-arabic">
-                اختر سورة وآية
-            </p>
+                <label for="recitationSurah">
+                    Choose Surah
+                </label>
 
-            <p id="recitationTranslation">
-                Select a Surah and Ayah to begin.
-            </p>
+                <select id="recitationSurah">
+                    <option value="">Loading Surahs...</option>
+                </select>
 
-        </div>
+            </div>
 
-        <div class="recitation-controls">
+
+            <div id="recitationPageGroup" style="display:none;">
+
+                <label for="recitationPage">
+                    Choose Mushaf Page
+                </label>
+
+                <input
+                    type="number"
+                    id="recitationPage"
+                    min="1"
+                    max="604"
+                    placeholder="Enter page number (1–604)"
+                >
+
+            </div>
+
+
+            <div id="recitationAyahGroup" style="display:none;">
+
+                <label for="recitationAyah">
+                    Enter Ayah Number
+                </label>
+
+                <input
+                    type="number"
+                    id="recitationAyah"
+                    min="1"
+                    placeholder="Enter Ayah number"
+                >
+
+            </div>
+
 
             <button
-                id="startRecitationBtn"
-                onclick="startRecitation()">
-                🎙️ Start Recitation
+                class="primary-btn"
+                onclick="loadRecitationContent()">
+
+                Load Reading
+
             </button>
 
-            <button
-                id="stopRecitationBtn"
-                onclick="stopRecitation()"
-                disabled>
-                Stop
-            </button>
+
+            <div class="recitation-ayah-card">
+
+                <h3 id="recitationTitle">
+                    Your Qur'an Reading
+                </h3>
+
+                <div
+                    id="recitationArabic"
+                    class="hifz-arabic">
+
+                    اختر طريقة القراءة
+
+                </div>
+
+                <div id="recitationTranslation">
+
+                    Choose a reading mode to begin.
+
+                </div>
+
+            </div>
+
+
+            <div class="recitation-controls">
+
+                <button
+                    id="startRecitationBtn"
+                    onclick="startRecitation()">
+
+                    🎙️ Start Recitation
+
+                </button>
+
+                <button
+                    id="stopRecitationBtn"
+                    onclick="stopRecitation()"
+                    disabled>
+
+                    Stop
+
+                </button>
+
+            </div>
+
+
+            <div class="recitation-result">
+
+                <h3>Recognised Recitation</h3>
+
+                <p id="recitationTranscript">
+
+                    Your recognised words will appear here.
+
+                </p>
+
+                <h3>Practice Feedback</h3>
+
+                <p id="recitationFeedback">
+
+                    Your feedback will appear here.
+
+                </p>
+
+            </div>
 
         </div>
 
-        <div class="recitation-result">
+        <small>
+            Speech recognition is experimental and may not
+            accurately recognise every Arabic word.
+            It does not evaluate Tajweed.
+        </small>
 
-            <h3>Recognised Recitation</h3>
+    </section>
 
-            <p id="recitationTranscript">
-                Your recognised words will appear here.
-            </p>
-
-            <h3>Practice Feedback</h3>
-
-            <p id="recitationFeedback">
-                Your feedback will appear here.
-            </p>
-
-        </div>
-
-    </div>
-
-    <small>
-        Speech recognition is experimental and may not
-        accurately recognise every Arabic word.
-        It does not evaluate Tajweed.
-    </small>
-
-</section>
 </main>
 
 
